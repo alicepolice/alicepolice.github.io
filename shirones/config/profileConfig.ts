@@ -7,7 +7,7 @@ import { withUserConfig } from "@/utils/config-overlay.ts";
  */
 export const profileConfig: ProfileConfig = withUserConfig("profile", {
 	avatar: "/avatar.jpg", // 以 / 开头表示放在 public/ 下
-	name: "alicepolice",
+	name: "小能喵喵喵",
 	bio: "独立游戏开发，正在研究 PS1 风格的低多边形恐怖游戏",
 	links: [
 		{

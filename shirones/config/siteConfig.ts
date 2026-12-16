@@ -12,7 +12,7 @@ import { withUserConfig } from "@/utils/config-overlay.ts";
 export const siteConfig: SiteConfig = withUserConfig("site", {
 	site: "https://alicepolice.github.io/",
 	base: "/",
-	title: "alicepolice",
+	title: "小能喵喵喵",
 	subtitle: "独立游戏开发笔记",
 	// 电脑端顶栏标题与导航内容区域："left" 左对齐，"center" 居中。
 	topAppBar: {
@@ -70,7 +70,7 @@ export const siteConfig: SiteConfig = withUserConfig("site", {
 		homeText: {
 			// 仅在首页 Banner 中显示，标题与副标题会上下居中排列。
 			enable: true,
-			title: "alicepolice",
+			title: "小能喵喵喵",
 			subtitle: ["独立游戏开发笔记"],
 			typewriter: {
 				// 副标题逐字显示；关闭后直接显示完整副标题。
