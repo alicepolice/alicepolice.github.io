@@ -6,6 +6,15 @@ import type { TimelineItem } from "@/types/timelineConfig";
 
 export const timelineData: TimelineItem[] = [
 	{
+		title: "QQ 机器人接上 Claude Code",
+		date: "2026.12.17",
+		category: "feature",
+		description:
+			"在手机上发条 QQ，电脑上的 Claude Code 干完活把结果发回来。走 QQ 官方机器人接口，不到 800 行。",
+		tags: ["QQ 机器人", "Claude Code"],
+		links: [{ label: "看文章", url: "/posts/qq-bot-claude-code/" }],
+	},
+	{
 		title: "试了两个本地配乐模型",
 		date: "2026.12.17",
 		category: "workflow",
