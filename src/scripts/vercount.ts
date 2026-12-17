@@ -10,7 +10,8 @@ import {
 	createVercount,
 } from "@vercount/core";
 
-const PRODUCTION_HOST = "alicepolice.github.io";
+// 两个线上域名各算各的，数字不合并
+const PRODUCTION_HOSTS = ["alicepolice.github.io", "because.wiki"];
 
 function render({ data }: CounterSnapshot) {
 	for (const id of COUNTER_IDS) {
@@ -23,7 +24,7 @@ function render({ data }: CounterSnapshot) {
 	}
 }
 
-if (window.location.hostname === PRODUCTION_HOST) {
+if (PRODUCTION_HOSTS.includes(window.location.hostname)) {
 	const counter = createVercount();
 	const visit = () => void counter.visit(window.location.pathname);
 	counter.subscribe(render);
