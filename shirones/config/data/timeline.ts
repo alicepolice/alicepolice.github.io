@@ -15,11 +15,11 @@ export const timelineData: TimelineItem[] = [
 		links: [{ label: "看文章", url: "/posts/bgm-ace-step-vs-stable-audio/" }],
 	},
 	{
-		title: "低模的背面和细管道具",
+		title: "低模工作流加了背面图",
 		date: "2026.12.17",
 		category: "workflow",
 		description:
-			"背面先用本地 Qwen 画一张图再上色；轮椅给到 6000 面，辐条基本都保住了。",
+			"背面图由本地的 Qwen-Image-2.1 画，再和正面图一起给 SUPRA-Tex 上色；轮椅加到 6000 面，辐条基本完整。",
 		tags: ["SUPRA-Tex", "Qwen-Image", "低模"],
 		links: [{ label: "看文章", url: "/posts/ps1-lowpoly-back-and-spokes/" }],
 		featured: true,
