@@ -6,6 +6,15 @@ import type { TimelineItem } from "@/types/timelineConfig";
 
 export const timelineData: TimelineItem[] = [
 	{
+		title: "试了两个本地配乐模型",
+		date: "2026.12.17",
+		category: "workflow",
+		description:
+			"ACE-Step 1.5 和 Stable Audio 3 用同一段描述跑了 9 首探索音乐，打成平手，都要剪过才能循环。",
+		tags: ["配乐", "ComfyUI"],
+		links: [{ label: "看文章", url: "/posts/bgm-ace-step-vs-stable-audio/" }],
+	},
+	{
 		title: "低模上色换成 SUPRA-Tex",
 		date: "2026.12.16",
 		category: "workflow",
