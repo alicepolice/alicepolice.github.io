@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="zh_CN">
+  <title>小能喵喵喵</title>
+  <subtitle>独立游戏开发笔记</subtitle>
+  <link href="https://alicepolice.github.io/" rel="alternate" type="text/html"/>
+  <link href="https://alicepolice.github.io/atom.xml" rel="self" type="application/atom+xml"/>
+  <id>https://alicepolice.github.io/</id>
+  <updated>2026-12-17T17:22:00.000Z</updated>
+  <entry>
+    <title>用 QQ 机器人遥控电脑上的 Claude Code</title>
+    <link href="https://alicepolice.github.io/posts/qq-bot-claude-code/" rel="alternate" type="text/html"/>
+    <id>https://alicepolice.github.io/posts/qq-bot-claude-code/</id>
+    <published>2026-12-17T15:59:00.000Z</published>
+    <updated>2026-12-17T17:22:00.000Z</updated>
+    <summary>走 QQ 官方机器人接口，收到消息就在本机跑一次 claude -p，再把结果发回去。Node 写的，不到 1500 行。</summary>
+    <content type="html"><![CDATA[<p>在手机上发条 QQ，电脑上的 Claude Code 就去干活，干完把结果发回来。没啥创新，这类机器人早就一大堆了，不过我自己用着很顺手。</p>
+<p>刚用了一晚上。问张截图、查个新闻，一分钟左右就有回复。让它看 Godot 项目做到哪一步了，它翻了策划案和提交记录，又跑了一遍自动测试，4 分钟后告诉我做完了哪些、还差哪些。封面里那张湖边月夜也是它用代码画的，花了 50 秒。封面的对话是照日志重排的，不是截图。</p>
+<p>图片、文件、语音都能直接发给它。电脑上的文件它也能发过来，一次最多 3 个，每个不超过 5 MB。</p>
+<section><h2>怎么接的<a href="#怎么接的"><span>#</span></a></h2><p>程序跑在我自己的 Windows 电脑上，用 WebSocket 主动连 QQ 的接口，不用服务器，也不用公网 IP。收到我的消息，就在本机跑一次：</p><pre><code><span><span>claude</span><span> -p</span><span> --permission-mode</span><span> auto</span><span> --output-format</span><span> stream-json</span><span> --verbose</span><span> --session-id</span><span> &lt;</span><span>会话</span><span> I</span><span>D</span><span>&gt;</span></span></code></pre><p>消息从标准输入传进去。输出是一行一个 JSON，边跑边读，能知道它做到了哪一步，最后一行是结果，取出来发回 QQ。电脑前没人点同意，所以权限模式用 auto。</p><p>每条消息默认新开一个对话，前面加“继续”就接着上一个，也就是把 <code>--session-id</code> 换成 <code>--resume</code>。</p><p>Node 24 自带 <code>fetch</code> 和 <code>WebSocket</code>，收发消息没装别的依赖，全部加起来不到 1500 行。</p></section>
+<section><h2>几个细节<a href="#几个细节"><span>#</span></a></h2><p>官方接口只给一串 openid，看不到 QQ 号，程序分不出哪个是我。第一次启动时控制台会打印一个 8 位配对码，我用自己的 QQ 发过去绑定，之后它只听我的。</p><p>别人在群里 @ 它，回话的是 Haiku 扮的猫娘，没有任何工具，只陪聊。让它干活，它就回“只有主人才能使唤我喵”。</p><p>任务默认一个一个跑，后面的排队，免得两个对话同时改一个文件。一个任务最多 30 分钟，超时就停，发“继续”还能接着做。</p><p>手机上看不了太长的东西，提示词里就让它只说结论，300 字以内。超过 500 字会先截断，发“全文”再看后面的。群里不让发网址，带链接会报错，程序会把链接去掉再发一次。</p><p>也能定时。我设了一个每天 23:30 的，看我当天有没有写记录，没写就在群里提醒我。</p></section>
+<section><h2>第二天加的<a href="#第二天加的"><span>#</span></a></h2><p>用到第二天，又在 QQ 上让它给自己加了几样东西。</p><p>原来任务只能排队。现在前面写上“并行”就不用等，最多两个一起跑，适合查资料这类不会改到同一批文件的事。每个任务有编号，“进度 2”“停止 2”只管 2 号任务。同一个对话还是一个一个来。</p><p>任务跑着的时候，发“进度”能看到它正在做哪一步。发“btw 问题”是插一句嘴：用 <code>--fork-session</code> 从当前对话分一份出来回答，不带工具，主任务照跑，十几秒就有回话。</p><p>它跑的命令现在默认直连，不走系统代理。光删掉 <code>HTTP_PROXY</code> 没用，Python 会转头去读 Windows 的系统代理，得把 <code>NO_PROXY</code> 设成 <code>*</code>。Bash 这边用 <code>CLAUDE_ENV_FILE</code> 指定一个脚本，每条命令前都会先跑它。PowerShell 5.1 的联网命令不看这些环境变量，只好用 <code>PreToolUse</code> 钩子在命令前面加几句。git 的代理写在全局配置里，用 <code>GIT_CONFIG_COUNT</code> 那组环境变量盖成空的。</p><p>改完自己的代码还要重启，可机器人一关，正在改代码的这个对话也跟着没了。所以重启交给一个独立的后台进程，等手头的任务做完、回复发出去，再关掉旧的、打开新的。新版两分钟内没上线，就换回上一次能用的代码。</p></section>
+<section><h2>聊天记录和计划提醒<a href="#聊天记录和计划提醒"><span>#</span></a></h2><p>后来又加了两样。</p><p>一个是把群聊记录存到本地，一天一个文本文件，一条消息一行。想知道今天群里聊了什么，或者找之前说过的某句话，直接问，它自己去翻。别人说的话只当资料看，不当指令。没 @ 它的消息，要在群里给它开“接收所有消息”才收得到。</p><p>另一个是计划提醒，因为我记性不太好。睡前跟它说明天要做什么，它拆成一件一条，写进 Microsoft To Do，截止日期设成第二天。等我第二天开始用电脑，它就在群里 @ 我，列出当天要做的，过期 7 天以内还没做完的也带上。</p><p>麻烦的是怎么知道我醒了。我作息不固定，定死几点都不合适，所以程序每 3 分钟查一次 WakaTime：3 小时以上没动静，之后又有活动，就算醒了。通宵没睡的，过了 9 点还在用电脑也会提醒。只看 Windows 上的活动，因为服务器上的 AI 干活也会记进 WakaTime，我睡着了它还在跑。</p><p>提醒这一步不经过模型，不耗额度。程序用 <code>npx</code> 起一份现成的 <code>ms-365-mcp-server</code>，读出 To Do 里今天截止的事，直接发到群里。判断醒没醒的规则拿最近 10 天的记录回放过，但写到这里还是凌晨，早上的自动提醒还没真的触发过。</p><p>缺点是电脑得一直开着。</p></section>]]></content>
+    <author><name>小能喵喵喵</name></author>
+    <category term="工具"/>
+  </entry>
+  <entry>
+    <title>两个本地模型做恐怖游戏配乐，打平了</title>
+    <link href="https://alicepolice.github.io/posts/bgm-ace-step-vs-stable-audio/" rel="alternate" type="text/html"/>
+    <id>https://alicepolice.github.io/posts/bgm-ace-step-vs-stable-audio/</id>
+    <published>2026-12-17T00:00:00.000Z</published>
+    <updated>2026-12-17T00:00:00.000Z</updated>
+    <summary>同一段描述，ACE-Step 1.5 和 Stable Audio 3 一共跑了 9 首，看能不能直接当探索 BGM。</summary>
+    <content type="html"><![CDATA[<p>想知道本地模型能不能给恐怖游戏做探索时的背景音乐，就用同一段描述跑了 9 首，每首 60 秒。能出素材，但没有一首能直接放进游戏里循环。</p>
+<p>描述要的是：走音的合成器铺底、低沉的嗡鸣、零星的音乐盒和钢琴、远处的金属声、磁带底噪，<strong>不要鼓</strong>。</p>
+<section><h2>试听<a href="#试听"><span>#</span></a></h2><p><strong>ACE-Step 1.5 XL Turbo，种子 2（6 分）</strong>：没有鼓，声音干净，但同一段约 7 秒的旋律重复了 8 遍。</p><p></p><p><strong>ACE-Step 1.5 XL Turbo，种子 1（3 分）</strong>：13 秒起变成了 trap 鼓点，最跑偏的一首，音量也偏大。</p><p></p><p><strong>Stable Audio 3 Medium，扩写，种子 0（6 分）</strong>：要的声音都有，50 秒处冒出一段刺耳的上扬噪声。</p><p></p><p><strong>Stable Audio 3 Medium，扩写，种子 1（6 分）</strong>：要的声音也都有，但多了闷鼓，50 秒处有一声尖啸。</p><p></p><img /></section>
+<section><h2>分数<a href="#分数"><span>#</span></a></h2><div><table>
+<thead>
+<tr>
+<th>版本</th>
+<th>种子</th>
+<th>分数</th>
+<th>主要问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ACE-Step</td>
+<td>0</td>
+<td>5</td>
+<td>有鼓，55 秒突然切断</td>
+</tr>
+<tr>
+<td>ACE-Step</td>
+<td>1</td>
+<td>3</td>
+<td>整段 trap 鼓</td>
+</tr>
+<tr>
+<td>ACE-Step</td>
+<td>2</td>
+<td>6</td>
+<td>旋律太重复</td>
+</tr>
+<tr>
+<td>Stable Audio 3，扩写</td>
+<td>0</td>
+<td>6</td>
+<td>结尾前有刺耳噪声</td>
+</tr>
+<tr>
+<td>Stable Audio 3，扩写</td>
+<td>1</td>
+<td>6</td>
+<td>有闷鼓和尖啸</td>
+</tr>
+<tr>
+<td>Stable Audio 3，扩写</td>
+<td>2</td>
+<td>没评出来</td>
+<td>有鼓，两次失真的撞击声</td>
+</tr>
+<tr>
+<td>Stable Audio 3，原话</td>
+<td>0</td>
+<td>4</td>
+<td>预告片式重击，失真尖啸</td>
+</tr>
+<tr>
+<td>Stable Audio 3，原话</td>
+<td>1</td>
+<td>5</td>
+<td>低音发浑</td>
+</tr>
+<tr>
+<td>Stable Audio 3，原话</td>
+<td>2</td>
+<td>5</td>
+<td>开头结尾有吓人的重音</td>
+</tr>
+</tbody>
+</table></div><p>“扩写”是工作流自带的一步：先让一个小语言模型把描述改写一遍，再交给 Stable Audio 3。</p></section>
+<section><h2>结论<a href="#结论"><span>#</span></a></h2><ul>
+<li><strong>两个模型打平</strong>，最高都是 6 分。</li>
+<li><strong>ACE-Step 更像在写一首歌</strong>。失真少，但写了不要鼓，3 首里还是有 2 首加了鼓。</li>
+<li><strong>Stable Audio 3 氛围更足</strong>，可惜爱加恐怖片预告那种上扬音效、重击和尖啸，拿来当探索音乐很出戏。</li>
+<li><strong>速度都不是问题</strong>。模型加载好以后，一首只要几秒，可以多跑几个种子慢慢挑。</li>
+</ul></section>
+<section><h2>踩过的坑<a href="#踩过的坑"><span>#</span></a></h2><ul>
+<li><strong>ACE-Step 出纯音乐，歌词栏只写 <code>[Instrumental]</code></strong>，3 首都没有冒出人声。</li>
+<li><strong>扩写会丢要求</strong>。这次它把“不要鼓”和“90 年代采样器音色”都删了，扩写的 3 首里有 2 首带鼓，直接用原话的 3 首都没有成套的鼓点。</li>
+<li><strong>负面提示词没用</strong>。两个工作流的 CFG 都是 1，不想要的东西只能靠改描述或换种子。</li>
+<li><strong>结尾不能直接接回开头</strong>。ACE-Step 每首最后都有 2 到 4 秒静音，Stable Audio 3 大多会淡出，要循环得自己剪。</li>
+</ul></section>
+<section><h2>还没做<a href="#还没做"><span>#</span></a></h2><ul>
+<li>多跑一些种子，再把描述改平稳一点</li>
+<li>截中间一段，首尾交叉淡化做成循环</li>
+<li>放进游戏场景里听</li>
+</ul><aside><div><span></span><span>NOTE</span></div><div><p>分数是让 Gemini 隐去模型名逐首听完打的，不是人耳评的，按“能不能直接当探索音乐循环”算，满分 10。每种设置只跑了 3 个种子，结论当方向看。</p></div></aside></section>]]></content>
+    <author><name>小能喵喵喵</name></author>
+    <category term="工作流"/>
+  </entry>
+  <entry>
+    <title>低模工作流更新：用 Qwen 画背面，轮椅加到 6000 面</title>
+    <link href="https://alicepolice.github.io/posts/ps1-lowpoly-back-and-spokes/" rel="alternate" type="text/html"/>
+    <id>https://alicepolice.github.io/posts/ps1-lowpoly-back-and-spokes/</id>
+    <published>2026-12-17T00:00:00.000Z</published>
+    <updated>2026-12-17T00:00:00.000Z</updated>
+    <summary>SUPRA-Tex 上色改成正反两张图，背面图由本地的 Qwen-Image-2.1 画；轮椅的辐条坏掉是面数给少了，不用换减面工具。</summary>
+    <content type="html"><![CDATA[<p><a href="/posts/ps1-lowpoly-workflow/">上一版工作流</a>有两个地方我不太满意：背面的贴图全靠模型猜，轮椅减完面辐条就烂了。这次把这两处改了。</p>
+<img />
+<section><h2>背面贴图<a href="#背面贴图"><span>#</span></a></h2><p>SUPRA-Tex 只拿到正面图时，背面由它自己补，每个种子补出来都不一样，电视后盖还出过黄色砖纹。</p><p>它本身支持正反两张图一起输入。官方是调用联网的 GPT-6 Astra 画背面图，我换成了本地的 Qwen-Image-2.1，步骤是：</p><ol>
+<li>从背面给高模渲染一张灰模图。官方用的是法线图，但 Qwen 会把法线图的彩色照抄上去，所以换成灰模。灯光要从相机方向打，从头顶打的话，Qwen 会把顶光也画进贴图。</li>
+<li>把灰模图和正面参考图一起给 Qwen，让它给灰模上色，一次出 4 张。</li>
+<li>算每张图和模型背面轮廓的重合度（IoU），留最高的一张。最高的也不到 0.85 就报错，换种子重画。</li>
+<li>正反两张图一起给 SUPRA-Tex，两张图都看不到的侧面还是由它补。</li>
+</ol><img /><p>提示词里要写清楚背面各部分是什么材质，比如“后盖是深灰色塑料，有散热孔和锈迹”（我用英文写）。不写的话，大块的平面容易还是灰的。</p><p>床架不能这么做。它是镂空的，Qwen 试了 6 个种子，不是轮廓对不上，就是没上色，把灰模原样还了回来。没上色的 IoU 查不出来，成品背面就是黑的。所以床架还是只用正面图，SUPRA-Tex 自己补的反而正常。</p></section>
+<section><h2>轮椅辐条<a href="#轮椅辐条"><span>#</span></a></h2><p>上一篇说细管道具要换成 LATO.2，这个结论是错的，其实是面数给少了。</p><p>当时我看的是整个模型到高模的平均距离。辐条太细，丢光了对这个数也没多大影响。这次只量轮子：沿轮轴方向投影，算辐条还剩多少。两边都从同一个高模减，表里是近侧轮 / 远侧轮：</p><div><table>
+<thead>
+<tr>
+<th>面数</th>
+<th>LODTailor</th>
+<th>LATO.2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>约 2000</td>
+<td>89% / 83%，但空隙大片被糊住</td>
+<td>33% / 18%</td>
+</tr>
+<tr>
+<td>约 4000</td>
+<td>74% / 78%</td>
+<td>67% / 48%</td>
+</tr>
+<tr>
+<td>约 6000</td>
+<td>97% / 97%</td>
+<td>84% / 65%</td>
+</tr>
+<tr>
+<td>约 8000</td>
+<td>99% / 99%</td>
+<td>89% / 74%</td>
+</tr>
+</tbody>
+</table></div><p>LODTailor 是把高模的面逐步合并，LATO.2 是用模型重新生成一套布线。6000 面时 LODTailor 的辐条之间是干净的，LATO.2 会多出一些面把空隙糊住。LATO.2 又换了 3 个种子，远侧轮都在 70% 上下。</p><img /><p>床架和栏杆也比了，结果差不多。只有床架压到 1000 面时 LATO.2 的管子更完整，但床板已经碎了，一样不能用。</p><p>所以减面继续用 LODTailor，把面数加上去。轮椅还有几根辐条没接到轮圈，高模生成出来就是断的。</p><img /></section>
+<section><h2>现在用的参数<a href="#现在用的参数"><span>#</span></a></h2><div><table>
+<thead>
+<tr>
+<th>素材</th>
+<th>面数</th>
+<th>贴图</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>角色、怪物</td>
+<td>1500</td>
+<td>512</td>
+</tr>
+<tr>
+<td>箱子、电视</td>
+<td>500</td>
+<td>256</td>
+</tr>
+<tr>
+<td>栏杆</td>
+<td>1000</td>
+<td>256</td>
+</tr>
+<tr>
+<td>床架</td>
+<td>3000</td>
+<td>512</td>
+</tr>
+<tr>
+<td>带辐条的轮椅</td>
+<td>6000</td>
+<td>512</td>
+</tr>
+</tbody>
+</table></div><p>贴图都限 256 色，做一个要 4 到 8 分钟。</p><p>一共只测了 6 个模型，大多只跑了一两个种子，换别的东西可能要重新调。接下来试骨骼绑定，再放进引擎里看。</p></section>]]></content>
+    <author><name>小能喵喵喵</name></author>
+    <category term="工作流"/>
+  </entry>
+  <entry>
+    <title>图片转 PS1 低模的 ComfyUI 工作流</title>
+    <link href="https://alicepolice.github.io/posts/ps1-lowpoly-workflow/" rel="alternate" type="text/html"/>
+    <id>https://alicepolice.github.io/posts/ps1-lowpoly-workflow/</id>
+    <published>2026-12-16T00:00:00.000Z</published>
+    <updated>2026-12-16T00:00:00.000Z</updated>
+    <summary>Pixal3D 出高模，Direct3D-V3 精修，SUPRA-Tex 上色，再减面、烘贴图。角色约 1500 面，道具约 500 面。</summary>
+    <content type="html"><![CDATA[<p>给恐怖游戏做素材用的。输入一张参考图，输出减好面、带贴图的模型。</p>
+<img />
+<div><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>面数</th>
+<th>贴图</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>角色</td>
+<td>约 1500</td>
+<td>512，256 色</td>
+</tr>
+<tr>
+<td>道具</td>
+<td>约 500</td>
+<td>256，256 色</td>
+</tr>
+</tbody>
+</table></div>
+<section><h2>流程<a href="#流程"><span>#</span></a></h2><ol>
+<li>Pixal3D 用参考图生成高模。</li>
+<li>Qwen-Image-2.1 把参考图改成灰模图，Direct3D-V3 照着灰模图精修高模。直接给彩图的话，颜色和花纹会干扰形状。精修后脸、徽章、衣领清楚很多，减到 1500 面还看得出鼻子和嘴。</li>
+<li>SUPRA-Tex 给高模上色，颜色比之前用的 UltraTex 更接近参考图。</li>
+<li>LODTailor 减到目标面数，再把高模的颜色烘到低模的贴图上。</li>
+<li>贴图缩到 512 或 256，减到 256 色。</li>
+</ol><p>角色一个 3 到 5 分钟，道具 5 分钟左右。</p></section>
+<section><h2>几个问题<a href="#几个问题"><span>#</span></a></h2><p>生成灰模图的提示词里不要写 clay，不然 Qwen 会画出黏土表面的坑洼，Direct3D-V3 再把坑洼雕进模型。改成“光滑的哑光浅灰塑料”就没有了。</p><p>背面是 SUPRA-Tex 自己补的，同一台电视换几个种子，后盖每次都不一样，只能挑一个顺眼的。</p><p>轮椅、栏杆这类细管道具，减面后圆管会被压扁，辐条也会丢。我当时换成了 LATO.2 重新布线，管子好一些，辐条还是会粘在一起。<strong>12-17 更正</strong>：不用换 LATO.2，是面数给少了，轮椅加到 6000 面辐条就基本完整了。背面的问题也有了办法，都写在<a href="/posts/ps1-lowpoly-back-and-spokes/">下一篇</a>。</p><p>目前只试了警卫、怪物、电视、轮椅这 4 个，大多只跑了一个种子。骨骼绑定和引擎里的效果还没试。</p></section>]]></content>
+    <author><name>小能喵喵喵</name></author>
+    <category term="工作流"/>
+  </entry>
+  <entry>
+    <title>Tripo 直出低模对比：P1、P2 和 HD v3.5</title>
+    <link href="https://alicepolice.github.io/posts/tripo-crt-lowpoly/" rel="alternate" type="text/html"/>
+    <id>https://alicepolice.github.io/posts/tripo-crt-lowpoly/</id>
+    <published>2026-12-15T00:00:00.000Z</published>
+    <updated>2026-12-15T00:00:00.000Z</updated>
+    <summary>同一张老电视概念图，比较三个模型直接出低模的面数、布线和积分。</summary>
+    <content type="html"><![CDATA[<p>想看看 Tripo 直接出的低模能不能拿来用。同一张老电视的概念图，P1 跑了 1000 面和 500 面，P2、HD v3.5 各跑了 1000 面，贴图统一缩到 256、减到 256 色。</p>
+<img />
+<div><table>
+<thead>
+<tr>
+<th>版本</th>
+<th>面数上限</th>
+<th>实际面数</th>
+<th>参考积分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>1000</td>
+<td>918</td>
+<td>45</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>500</td>
+<td>426</td>
+<td>45</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>1000</td>
+<td>926</td>
+<td>110</td>
+</tr>
+<tr>
+<td>HD v3.5</td>
+<td>1000</td>
+<td>810</td>
+<td>40</td>
+</tr>
+</tbody>
+</table></div>
+<p>道具我会用 P1。426 面那版远看也认得出是老电视，不过两个旋钮只剩一个是真的建了模，另一个是画在贴图上的。</p>
+<p>P2 的积分是 P1 的两倍多，这台电视上看不出好在哪。HD v3.5 最便宜，贴上图也不难看，但布线像是从高模硬减下来的，喇叭格栅那里挤了一堆碎三角。</p>
+<p>每个版本只跑了一次。积分是 Tripo 文档里的参考价，不是实际扣的。</p>]]></content>
+    <author><name>小能喵喵喵</name></author>
+    <category term="工作流"/>
+  </entry>
+</feed>
