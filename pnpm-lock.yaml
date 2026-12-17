@@ -191,6 +191,9 @@ importers:
       '@astrojs/svelte':
         specifier: ^9.1.6
         version: 9.1.7(@types/node@26.6.12)(astro@7.5.2(@astrojs/markdown-remark@7.3.10(supports-color@7.2.0))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.64.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.64.0(supports-color@7.2.0))(svelte@5.61.1)(terser@5.51.4)(typescript@6.0.3)(yaml@2.9.1)
+      '@vercount/core':
+        specifier: 0.2.0
+        version: 0.2.0
       astro:
         specifier: ^7.4.13
         version: 7.5.2(@astrojs/markdown-remark@7.3.10(supports-color@7.2.0))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.64.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
@@ -2189,6 +2192,9 @@ packages:
 
   '@upsetjs/venn.js@2.0.0':
     resolution: {integrity: sha512-WbBhLrooyePuQ1VZxrJjtLvTc4NVfpOyKx0sKqioq9bX1C1m7Jgykkn8gLrtwumBioXIqam8DLxp88Adbue6Hw==}
+
+  '@vercount/core@0.2.0':
+    resolution: {integrity: sha512-gqGPca98h2DDRL+V/w+2OdbpJsancN8Z0nGs0AfpqBf5p5Tvmh5TJewGguA4bWj7KjsgC0GO7PEPm9jQEKwgEA==}
 
   '@volar/kit@2.4.33':
     resolution: {integrity: sha512-EN05iepWNNjOiLNh5S0qLowYFKLlKGcWaV3VgVW0+IcpvOcXWtwU23WHVckO2gsjAkDOF04Ld/hSuCiQ5knd1Q==}
@@ -7774,6 +7780,8 @@ snapshots:
     optionalDependencies:
       d3-selection: 3.0.1
       d3-transition: 3.0.2(d3-selection@3.0.1)
+
+  '@vercount/core@0.2.0': {}
 
   '@volar/kit@2.4.33(typescript@6.0.3)':
     dependencies:

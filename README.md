@@ -12,6 +12,8 @@
 | 名字、简介、头像 | `shirones/config/profileConfig.ts`，头像是 `public/avatar.jpg` |
 | 标题、主题色 | `shirones/config/siteConfig.ts` |
 | 导航、看板链接 | `shirones/config/navBarConfig.ts` |
+| 留言（Giscus） | `shirones/config/commentConfig.ts`；留言存在本仓库的 Discussions 里，删改留言也在那里。某篇不要留言，就在文章开头写 `comment: false` |
+| 访问量（Vercount） | `src/scripts/vercount.ts` 计数，`src/components/` 里两个文件负责显示。只在线上域名计数，本地预览显示 `--`；换域名要改脚本里的 `PRODUCTION_HOST` |
 | 打开关掉的页面 | `shirones/config/<名字>Config.ts` 里的 `enable` |
 
 仓库是公开的：`draft: true` 的草稿和加密文章，原文在仓库里都看得到。

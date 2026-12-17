@@ -1,0 +1,73 @@
+---
+/**
+ * 覆盖主题的文章信息行（只有文章页用它）：在日期、分类、标签后面加一个浏览数。
+ * 前半部分照抄主题的 molecules/PostMeta.astro。
+ */
+import PostMeta from "@components/atoms/blog/PostMeta.astro";
+import MetaIcon from "@components/atoms/display/MetaIcon.astro";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
+import { getCategoryUrl, getTagUrl } from "@utils/url-utils";
+
+interface Props {
+	class?: string;
+	published: Date;
+	updated?: Date;
+	tags: string[];
+	category: string | null;
+	hideUpdateDate?: boolean;
+}
+
+const {
+	class: className,
+	published,
+	updated,
+	tags,
+	category,
+	hideUpdateDate = false,
+} = Astro.props;
+
+const categoryLink = category
+	? { name: category, href: getCategoryUrl(category) }
+	: null;
+const tagLinks = tags.map((t) => ({ name: t.trim(), href: getTagUrl(t) }));
+---
+
+<div class:list={["post-meta-row", className]}>
+	<PostMeta
+		published={formatDateToYYYYMMDD(published)}
+		updated={updated ? formatDateToYYYYMMDD(updated) : undefined}
+		category={categoryLink}
+		tags={tagLinks}
+		hideUpdate={hideUpdateDate}
+		uncategorizedLabel={i18n(I18nKey.uncategorized)}
+		noTagsLabel={i18n(I18nKey.noTags)}
+	/>
+	<span class="post-meta-row__views">
+		<MetaIcon icon="material-symbols:visibility-outline-rounded" />
+		<span><span data-vercount="page_pv">--</span> 次浏览</span>
+	</span>
+</div>
+
+<script>
+	import "../../scripts/vercount";
+</script>
+
+<style lang="stylus">
+.post-meta-row
+	display: flex
+	flex-wrap: wrap
+	align-items: center
+	gap: 0.5rem 0.75rem
+
+	&__views
+		display: inline-flex
+		align-items: center
+		gap: 0.5rem
+		font: var(--m3e-type-body-medium)
+		font-weight: 500
+		font-variant-numeric: tabular-nums
+		white-space: nowrap
+		color: var(--on-surface-variant)
+</style>
