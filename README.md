@@ -1,6 +1,6 @@
 # 个人主页
 
-用 [Shirone](https://github.com/LyraVoid/Shirone) 主题（npm 包 `shirones`）搭的静态网站，推到 GitHub 后由 `.github/workflows/deploy.yml` 自动发布到 https://alicepolice.github.io/ ，同一份构建结果也会同步到 https://because.wiki/ 。
+用 [Shirone](https://github.com/LyraVoid/Shirone) 主题（npm 包 `shirones`）搭的静态网站，推到 GitHub 后由 `.github/workflows/deploy.yml` 自动发布到 https://alicepolice.github.io/ ，同一份构建结果也会放到 `built` 分支，https://because.wiki/ 的服务器每分钟来取一次。`built` 分支是自动生成的，不要手改。
 
 | 想改什么 | 改哪里 |
 |---|---|

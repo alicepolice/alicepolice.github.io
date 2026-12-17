@@ -41,31 +41,25 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-  # 把同一份构建结果同步到 https://because.wiki/ 。和上面的 deploy 互不影响，一个失败另一个照常
-  because-wiki:
+  # 给 https://because.wiki/ 用：把同一份构建结果放到 built 分支（只留最新一份），
+  # 那台服务器每分钟来看一次，有变化就拉过去。机房不让海外连进去，所以不能从这里直接推
+  built-branch:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions: {}
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: github-pages
-      - name: 同步到服务器
-        env:
-          SSH_KEY: ${{ secrets.BECAUSE_WIKI_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.BECAUSE_WIKI_KNOWN_HOSTS }}
-          PORT: ${{ secrets.BECAUSE_WIKI_PORT }}
-          TARGET: ${{ secrets.BECAUSE_WIKI_TARGET }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
           mkdir site && tar -xf artifact.tar -C site
-          test -s site/index.html   # 构建结果不对就停，免得 --delete 把网站清空
-          umask 077
-          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/key"
-          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
-          # 排除的三项是服务器面板自己的文件，不覆盖也不删除
-          rsync -rlpcz --chmod=D755,F644 --delete-delay --delay-updates --stats \
-            --exclude=/.user.ini --exclude=/.htaccess --exclude=/.well-known \
-            -e "ssh -i $RUNNER_TEMP/key -p $PORT -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=30 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts" \
-            site/ "$TARGET:"
+          test -s site/index.html
+          cd site
+          git init -q -b built
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "构建自 $GITHUB_SHA"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" built
